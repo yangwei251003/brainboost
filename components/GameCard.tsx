@@ -33,6 +33,11 @@ const GameCard: React.FC<GameCardProps> = ({ id, title, description, icon: Icon,
           <h3 className="font-display text-lg font-bold text-white mb-1 group-hover:text-scifi-primary transition-colors">
             {title}
           </h3>
+          {(id === 'sonic_cipher' || id === 'quantum_sync') && (
+            <p className="text-sm mb-2 text-scifi-primary">
+              {id === 'sonic_cipher' ? '需开启声音' : '需双指同时触控'}
+            </p>
+          )}
           <p className="text-sm text-scifi-muted leading-tight line-clamp-2 mb-4">
             {description}
           </p>

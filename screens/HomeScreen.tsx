@@ -25,6 +25,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onGameSelect }) => {
         <div className="mb-6">
           <h2 className="text-2xl text-white font-bold mb-1">欢迎回来，指挥官。</h2>
           <p className="text-scifi-muted">选择一个小游戏开始体验。</p>
+          {!(navigator.maxTouchPoints >= 2) && (
+            <p className="text-sm mt-3 text-scifi-muted">
+              未检测到双指触控，量子同步可能无法操作。
+              <button className="text-scifi-primary underline py-2" onClick={() => onGameSelect('schulte_grid')}>
+                改练方格专注力
+              </button>
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
