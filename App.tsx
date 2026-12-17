@@ -45,7 +45,22 @@ const THEME_CONFIG: Record<ThemeType, any> = {
   }
 };
 
+import Daily, { readCourse, writeCourse, Course, Result } from './screens/Daily';
+
 const App: React.FC = () => {
+  const [course, setCourse] = useState(readCourse);
+  const [inCourse, setInCourse] = useState(false);
+  const [temporary, setTemporary] = useState(false);
+  const update = (next: Course) => {
+    setCourse(next);
+    setTemporary(!writeCourse(next));
+  };
+  useEffect(() => {
+    const tick = window.setInterval(() => {
+      if (!inCourse && course.day !== new Date().toDateString()) setCourse(readCourse());
+    }, 10000);
+    return () => clearInterval(tick);
+  }, [course.day, inCourse]);
   const [viewState, setViewState] = useState<ViewState>('HOME');
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
@@ -113,6 +128,7 @@ const App: React.FC = () => {
   };
 
   const handleBackToHome = () => {
+    setInCourse(false);
     setActiveGameId(null);
     setViewState('HOME');
   };
@@ -149,12 +165,23 @@ const App: React.FC = () => {
         
         <main className="flex-1 overflow-hidden relative">
           {viewState === 'HOME' && (
-            <HomeScreen onGameSelect={handleGameSelect} />
+            <HomeScreen onGameSelect={handleGameSelect}>
+              <Daily course={course} update={update} volatile={temporary} start={() => {
+                setInCourse(true);
+                handleGameSelect(course.ids[course.done.length]);
+              }} />
+            </HomeScreen>
           )}
           
           {viewState === 'GAME_PLAYING' && activeGameId && (
             <GameContainer 
-              gameId={activeGameId} 
+              gameId={activeGameId}
+              onResult={inCourse ? (r: Result) => {
+                if (course.ids[course.done.length] === r.gameId) {
+                  update({...course, day:new Date().toDateString(), done:[...course.done,r]});
+                  handleBackToHome();
+                }
+              } : undefined}
               onExit={handleBackToHome}
             />
           )}

@@ -5,13 +5,14 @@ import { saveRecord } from '../services/storageService';
 import { DifficultyType } from '../types';
 
 interface SchulteGameProps {
+  onMiss?: (target: number, choice: number) => void;
   onExit: () => void;
   isPaused?: boolean;
   difficulty: DifficultyType;
   onGameFinish?: (score: number, time?: number) => void;
 }
 
-const SchulteGame: React.FC<SchulteGameProps> = ({ onExit, difficulty, isPaused = false, onGameFinish }) => {
+const SchulteGame: React.FC<SchulteGameProps> = ({ onMiss, onExit, difficulty, isPaused = false, onGameFinish }) => {
   const [level, setLevel] = useState(1);
   const [grid, setGrid] = useState<number[]>([]);
   const [nextNumber, setNextNumber] = useState(1);
@@ -99,6 +100,7 @@ const SchulteGame: React.FC<SchulteGameProps> = ({ onExit, difficulty, isPaused 
         setNextNumber(prev => prev + 1);
       }
     } else {
+      onMiss?.(nextNumber, number);
       setShakingCell(index);
       setTimeout(() => setShakingCell(null), 400);
     }

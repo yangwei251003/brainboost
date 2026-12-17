@@ -1,0 +1,13 @@
+.daily {background:linear-gradient(115deg,#102d3c,#11192e 72%);border:1px solid #326179;color:#c9deee;border-radius:22px;padding:clamp(16px,3vw,30px);margin-bottom:22px;font-size:15px}
+.dailyHead,.dailyFoot {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dailyHead small {font:600 12px monospace;color:#7fe6ef;letter-spacing:.09em}
+.dailyHead h2 {color:white;font-size:clamp(21px,3vw,27px);font-weight:700;margin-top:4px}
+.dailyHead span {font:600 20px monospace;color:#91f2e0}
+.daily .pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+.daily select {display:block;width:100%;background:#091729;color:white;padding:12px;margin-top:6px;border-radius:10px;border:1px solid #688ba0}
+.daily button {background:#8aefe3;color:#051d28;padding:12px 21px;border-radius:30px;font-weight:700}
+.daily :focus-visible {outline:3px solid #ffca67;outline-offset:3px}
+.daily .review {background:#0a1929;border-left:3px solid #69e4cf;padding:14px;border-radius:4px 14px 14px 4px;overflow-wrap:anywhere}
+.review span {display:block;color:#a1c2dc;margin:4px 0 8px}
+.review p+p {margin-top:8px}
+@media(max-width:650px){.daily .pair {grid-template-columns:1fr;gap:12px}.daily button{width:100%}}

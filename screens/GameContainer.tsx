@@ -23,7 +23,10 @@ import {
   savePreferredDifficulty 
 } from '../services/storageService';
 
+import type { Result } from './Daily';
+
 interface GameContainerProps {
+  onResult?: (r: Result) => void;
   gameId: string;
   onExit: () => void;
 }
@@ -73,7 +76,17 @@ const TUTORIAL_STEPS: Record<string, string[]> = {
 
 type ContainerPhase = 'LOADING' | 'TUTORIAL' | 'DIFFICULTY_PICKER' | 'PLAYING' | 'FINISHED';
 
-const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit }) => {
+const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit, onResult }) => {
+  const notes = React.useRef<string[]>([]);
+  const reported = React.useRef(false);
+  const callback = React.useRef(onResult);
+  callback.current = onResult;
+  const finish = useCallback((r: Omit<Result, 'notes'>) => {
+    if (callback.current && reported.current) return;
+    reported.current = true;
+    saveSession(r);
+    callback.current?.({...r, notes:notes.current.slice(0,5)});
+  }, []);
   const gameDef = GAMES.find(g => g.id === gameId);
   const [phase, setPhase] = useState<ContainerPhase>('LOADING');
   const [difficulty, setDifficulty] = useState<DifficultyType>(getPreferredDifficulty(gameId));
@@ -133,7 +146,7 @@ const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit }) => {
           setIsNewRecord(newHighScore);
           
           // Save full session history
-          saveSession({
+          finish({
             gameId: gameDef.id,
             score,
             timestamp: Date.now(),
@@ -143,6 +156,7 @@ const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit }) => {
   }, [phase, gameDef, score, difficulty]);
 
   const handleRestart = () => {
+    notes.current = [];
     setRestartKey(prev => prev + 1);
     setIsPaused(false);
     setScore(0);
@@ -155,7 +169,7 @@ const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit }) => {
   // Special game completion callback to track performance
   const onSpecialGameFinish = useCallback((finalScore: number, finalTime?: number) => {
     if (!gameDef) return;
-    saveSession({
+    finish({
       gameId: gameDef.id,
       score: finalScore,
       time: finalTime,
@@ -208,7 +222,9 @@ const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit }) => {
 
   const renderSpecialGame = () => {
     switch(gameDef.type) {
-      case 'schulte': return <SchulteGame key={restartKey} difficulty={difficulty} onExit={onExit} isPaused={isPaused} onGameFinish={onSpecialGameFinish} />;
+      case 'schulte': return <SchulteGame onMiss={(target,choice) => {
+        if (notes.current.length < 3) notes.current.push(`目标 ${target}，点成了 ${choice}。先确认下一个数字，再移动手指。`);
+      }} key={restartKey} difficulty={difficulty} onExit={onExit} isPaused={isPaused} onGameFinish={onSpecialGameFinish} />;
       case 'stroop': return <StroopGame key={restartKey} difficulty={difficulty} onExit={onExit} isPaused={isPaused} onGameFinish={onSpecialGameFinish} />;
       case 'memory': return <MemoryGame key={restartKey} difficulty={difficulty} mode={gameDef.memoryConfig!.mode} onExit={onExit} isPaused={isPaused} onGameFinish={onSpecialGameFinish} />;
       case 'audio': return <AudioGame key={restartKey} difficulty={difficulty} onExit={onExit} isPaused={isPaused} onGameFinish={onSpecialGameFinish} />;
@@ -242,6 +258,9 @@ const GameContainer: React.FC<GameContainerProps> = ({ gameId, onExit }) => {
     setIsAnswered(true);
     if (option === questions[currentIndex].correctAnswer) {
       setScore(s => s + 100);
+    } else {
+      const q = questions[currentIndex];
+      notes.current.push(`${q.question} 你选了 ${option}，应选 ${q.correctAnswer}。${q.explanation}`);
     }
   };
 
