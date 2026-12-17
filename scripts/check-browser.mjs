@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile,mkdir,writeFile } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
@@ -20,7 +20,7 @@ try{
  await mkdir('docs/assets',{recursive:true});await page.screenshot({path:'docs/assets/overview.png',fullPage:true});
  await enter('舒尔特方格');
  for(let level=1;level<=3;level++){
-  const grid=page.locator('.grid.aspect-square');const n=(level+1)**2;assert.equal(await grid.locator(':scope > div').count(),n);
+  const grid=page.locator('.grid.aspect-square');const n=(level+1)**2;await expect(grid.locator(':scope > div')).toHaveCount(n);
   for(let i=1;i<=n;i++)await grid.getByText(String(i),{exact:true}).click();
   if(level<3)await page.getByRole('button',{name:'进入下一阶段',exact:true}).click();
  }
@@ -36,6 +36,22 @@ try{
  for(const[,label]of games.slice(1,-1)){await enter(label);assert.equal(await page.getByText('加载模块错误。',{exact:true}).count(),0);}
  await page.goto(url,{waitUntil:'networkidle'});await page.getByTitle('查看性能指标').click();await page.getByRole('heading',{name:'游戏表现记录',exact:true}).waitFor({state:'visible'});assert.equal(await page.getByText('Level 4',{exact:true}).count(),0);await page.screenshot({path:'docs/assets/history.png',fullPage:true});
  await page.goto(url,{waitUntil:'networkidle'});await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:'docs/assets/mobile.png',fullPage:true});
+ await page.getByRole('button',{name:/开始短课/}).click();
+ await page.getByRole('button',{name:/初级/}).click();
+ await page.getByRole('button',{name:/初始化链路/}).click();
+ for (let level=1;level<=3;level++) {
+   const grid=page.locator('.grid.aspect-square');
+   const n=(level+1)**2;
+   await expect(grid.locator(':scope > div')).toHaveCount(n);
+   if(level===1) await grid.getByText('2',{exact:true}).click();
+   for(let i=1;i<=n;i++) await grid.getByText(String(i),{exact:true}).click();
+   if(level<3) await page.getByRole('button',{name:'进入下一阶段',exact:true}).click();
+ }
+ await expect(page.locator('.daily')).toContainText('点成了 2');
+ await page.reload();
+ await page.getByRole('button',{name:/继续第二项/}).click();
+ await page.getByRole('button',{name:'返回主页'}).click();
+ await expect(page.locator('.daily')).toContainText('第一项已完成');
  assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);assert.deepEqual(external,[]);
  const report={checkedAt:new Date().toISOString(),smokeGameEntries:8,completed:['Schulte beginner3levels','Trivia5localQuestions'],checks:['session score/time persisted','history view uses actual game records','repository subpath','390px no page overflow','no external network requests','no runtime errors'],pageErrors:errors,httpFailures:bad,externalRequests:external};await writeFile('docs/browser-check.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 }finally{await browser.close();server.close();}
